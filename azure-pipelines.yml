@@ -1,0 +1,74 @@
+trigger:
+- main
+
+variables:
+  buildConfiguration: 'Release'
+
+stages:
+# ==================================================
+# STAGE 1 - BUILD (CI)
+# ==================================================
+- stage: Build
+  displayName: 'Build and Package'
+  jobs:
+  - job: Build
+    displayName: 'Build API'
+    pool:
+      vmImage: 'windows-latest'
+
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Install .NET SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '8.x'
+
+    - script: dotnet restore SimpleApi/SimpleApi.csproj
+      displayName: 'Restore packages'
+
+    - script: dotnet build SimpleApi/SimpleApi.csproj --configuration $(buildConfiguration)
+      displayName: 'Build'
+
+    - script: dotnet test SimpleApi/SimpleApi.csproj --configuration $(buildConfiguration) --no-build
+      displayName: 'Run tests'
+
+    - script: dotnet publish SimpleApi/SimpleApi.csproj --configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)
+      displayName: 'Publish'
+
+    - task: ArchiveFiles@2
+      displayName: 'Create deployment zip'
+      inputs:
+        rootFolderOrFile: '$(Build.ArtifactStagingDirectory)'
+        includeRootFolder: false
+        archiveType: 'zip'
+        archiveFile: '$(Build.ArtifactStagingDirectory)/app.zip'
+        replaceExistingArchive: true
+
+    - publish: $(Build.ArtifactStagingDirectory)/app.zip
+      artifact: drop
+
+# ==================================================
+# STAGE 2 - DEPLOY (CD)
+# ==================================================
+- stage: Deploy
+  displayName: 'Deploy to Azure App Service'
+  dependsOn: Build
+  condition: succeeded()
+
+  jobs:
+  - job: Deploy
+    displayName: 'Deploy API'
+    pool:
+      vmImage: 'windows-latest'
+
+    steps:
+    - download: current
+      artifact: drop
+
+    - task: AzureWebApp@1
+      displayName: 'Deploy to App Service'
+      inputs:
+        azureSubscription: 'azure-sc-simpleapi'
+        appType: 'webApp'
+        appName: 'asp-api-demo-apicicd'
+        package: '$(Pipeline.Workspace)/drop/app.zip'
