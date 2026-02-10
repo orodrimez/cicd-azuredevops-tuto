@@ -1,159 +1,159 @@
-Azure DevOps CI/CD – Guía paso a paso (.NET + App Service)
+# Guía práctica: CI/CD con Azure DevOps y Azure App Service (.NET)
 
-Este repositorio documenta el proceso completo para crear un flujo CI/CD en Azure DevOps y desplegar una API .NET en Azure App Service, usando pipelines YAML.
+Este archivo documenta **paso a paso** cómo crear un flujo completo de **CI/CD en Azure DevOps** para desplegar una aplicación **.NET** en **Azure App Service**.
 
-La API es irrelevante; el objetivo es entender y reproducir el flujo.
+> La aplicación en sí no es importante.
+> El objetivo es **documentar el proceso real de CI/CD**, los recursos involucrados y el flujo de trabajo.
 
-🎯 Objetivo
+---
 
-Crear un proyecto en Azure DevOps
+## 🎯 Objetivo
 
-Subir código a Azure Repos
+* Crear un proyecto en Azure DevOps
+* Subir código a Azure Repos
+* Crear un pipeline de Integración Continua (CI)
+* Crear un pipeline de Despliegue Continuo (CD)
+* Desplegar automáticamente a Azure App Service
+* Entender qué recursos se crean y cuáles generan costo
 
-Configurar CI/CD con YAML
+---
 
-Desplegar automáticamente a Azure App Service (Windows)
+## 🧱 Prerrequisitos
 
-Usar ZIP Deploy (forma correcta para Windows)
+Antes de comenzar necesitas:
 
-🧱 Prerrequisitos
+* Cuenta de **Azure** activa
+* **Azure DevOps Organization** creada
+* **Git** instalado en tu máquina
+* **.NET SDK 8** instalado
+* Acceso al **Azure Portal**
 
-Cuenta de Azure activa
+---
 
-Azure DevOps Organization creada
+## 🧩 Paso 1 – Crear proyecto en Azure DevOps
 
-.NET SDK 8 instalado localmente
+1. Entrar a [https://dev.azure.com](https://dev.azure.com)
+2. Crear una **Organization** (si no existe)
+3. Crear un **New Project** con la siguiente configuración:
 
-Azure CLI (opcional)
+   * **Name:** `SimpleApi`
+   * **Visibility:** Private
+   * **Version control:** Git
+   * **Work item process:** Basic
 
-🧩 Paso 1 – Crear proyecto en Azure DevOps
+Este proyecto contendrá el repositorio y los pipelines.
 
-Entrar a https://dev.azure.com
+---
 
-Crear Organization (si no existe)
+## 🧩 Paso 2 – Subir el código al repositorio de Azure DevOps
 
-Crear New Project
+Desde la carpeta del proyecto local:
 
-Name: SimpleApi
-
-Visibility: Private
-
-Version control: Git
-
-Work item process: Basic
-
-🧩 Paso 2 – Subir el código al repo
-
-Desde el proyecto local:
-
+```bash
 git init
 git add .
 git commit -m "Initial commit"
 git branch -M main
 git remote add origin https://dev.azure.com/<ORG>/<PROJECT>/_git/<PROJECT>
 git push -u origin main
+```
 
-🧩 Paso 3 – Crear App Service en Azure
+A partir de este momento, **Azure DevOps es el dueño del repositorio**.
 
-En Azure Portal:
+---
 
-Create resource → App Service
+## 🧩 Paso 3 – Crear el Azure App Service
 
-Configuración:
+En **Azure Portal**:
 
-Publish: Code
+1. Crear un nuevo recurso → **App Service**
+2. Configurar:
 
-Runtime stack: .NET 8
+   * **Publish:** Code
+   * **Runtime stack:** .NET 8
+   * **Operating System:** Windows
+3. Crear o seleccionar un **App Service Plan**
+4. Crear el recurso
 
-Operating System: Windows
+> ⚠️ **El App Service Plan es el recurso que genera costo** en Azure.
 
-Crear o usar un App Service Plan
+---
 
-Crear el recurso
+## 🧩 Paso 4 – Crear la Service Connection en Azure DevOps
 
-⚠️ El App Service Plan es lo que genera costo.
+Esto permite que Azure DevOps pueda desplegar recursos en Azure.
 
-🧩 Paso 4 – Crear Service Connection en Azure DevOps
+1. Azure DevOps → **Project Settings**
+2. **Service connections**
+3. **New service connection**
+4. Tipo: **Azure Resource Manager**
+5. **Identity type:** App registration (automatic)
+6. **Scope:** Subscription
+7. **Service connection name:**
 
-En Azure DevOps:
+   ```
+   azure-sc-simpleapi
+   ```
+8. Activar:
 
-Project Settings
+   * ✅ **Grant access permission to all pipelines**
 
-Service connections
+---
 
-New service connection
+## 🧩 Paso 5 – Crear el pipeline CI/CD
 
-Tipo: Azure Resource Manager
+1. Azure DevOps → **Pipelines**
+2. **New pipeline**
+3. Seleccionar **Azure Repos Git**
+4. Seleccionar el repositorio del proyecto
+5. Usar un archivo `azure-pipelines.yml`
 
-Identity type: App registration (automatic)
+El pipeline se encarga de:
 
-Scope: Subscription
+* Restaurar dependencias
+* Compilar el proyecto
+* Ejecutar pruebas
+* Publicar la aplicación
+* Desplegarla en Azure App Service
 
-Name:
+---
 
-azure-sc-simpleapi
+## 🔁 Flujo de trabajo final
 
+1. Se realiza un `push` a la rama `main`
+2. Azure DevOps ejecuta el pipeline de CI
+3. Se genera un artefacto de despliegue
+4. Se ejecuta el pipeline de CD
+5. La aplicación se despliega automáticamente en Azure App Service
 
-Marcar:
+---
 
-✅ Grant access permission to all pipelines
+## 💰 Costos
 
-🧩 Paso 5 – Crear el pipeline YAML
+* **Azure DevOps** (repositorios y pipelines básicos): **$0**
+* **Azure App Service Plan:** genera costo mientras exista
 
-En Azure DevOps:
+---
 
-Pipelines → New pipeline
+## 🧹 Limpieza de recursos (evitar cargos)
 
-Azure Repos Git
+Para eliminar todos los recursos creados:
 
-Seleccionar el repo
+1. Azure Portal
+2. **Resource Groups**
+3. Eliminar el Resource Group donde se creó el App Service
 
-Existing YAML
+Esto elimina:
 
-Usar el archivo azure-pipelines.yml
+* App Service
+* App Service Plan
+* Recursos asociados
 
-📄 azure-pipelines.yml (CI + CD completo)
+---
 
-🧩 Paso 6 – Ejecutar el pipeline
+## 🏁 Resultado
 
-Guardar el YAML
-
-El pipeline se ejecuta automáticamente
-
-Cada push a main:
-
-Build
-
-Publish
-
-Deploy
-
-🧠 Notas importantes
-
-El deploy solo publica el .csproj especificado
-
-ZIP Deploy es obligatorio para Windows App Service
-
-Azure DevOps no cobra por repos ni pipelines básicos
-
-El costo viene del App Service Plan
-
-🧹 Limpieza (para evitar costos)
-
-Para eliminar todo:
-
-Azure Portal
-
-Resource Groups
-
-Eliminar el RG del App Service
-
-🏁 Resultado final
-
-CI/CD funcional
-
-Deploy automático
-
-Pipeline reproducible
-
-Proceso documentado
+* CI/CD funcional
+* Deploy automático
+* Proceso reproducible
+* Documentación clara del flujo completo
